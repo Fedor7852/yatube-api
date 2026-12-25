@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from posts.models import Comment, Group, Post
 
+from .permissions import IsAuthorOrReadOnly
 from .serializers import (
     CommentSerializer,
     GroupSerializer,
@@ -12,11 +13,11 @@ from .serializers import (
 
 
 class PostViewSet(viewsets.ModelViewSet):
-    """CRUD для постов."""
+    """CRUD для постов; изменять и удалять пост может только автор."""
 
     queryset = Post.objects.select_related('author', 'group').order_by('pk')
     serializer_class = PostSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, IsAuthorOrReadOnly)
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
@@ -34,7 +35,7 @@ class CommentViewSet(viewsets.ModelViewSet):
     """CRUD для комментариев, вложенных в конкретный пост."""
 
     serializer_class = CommentSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, IsAuthorOrReadOnly)
     lookup_field = 'pk'
     lookup_url_kwarg = 'comment_id'
 
