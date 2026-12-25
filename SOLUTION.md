@@ -67,13 +67,20 @@ API будет доступно по адресу `http://127.0.0.1:8000/api/v1/
 bash set_up_data.sh
 ```
 
-Скрипт создаёт тестовых пользователей и группу. Затем запустите сервер
-и выполните коллекцию
-`postman_collection/CRUD_for_yatube.postman_collection.json`.
-Например, официальным CLI Postman — Newman:
+Скрипт создаёт тестовых пользователей и группу. Затем запустите сервер.
+В каталоге `postman_collection` находятся две коллекции:
+
+- `Yatube_API.postman_collection.json` — авторская коллекция для проверки
+  API по ТЗ: аутентификация, группы, CRUD постов и комментариев, права
+  доступа, валидация и автоматическая очистка созданных данных;
+- `CRUD_for_yatube.postman_collection.json` — исходная коллекция для
+  отладки, приложенная к заданию.
+
+Коллекции можно запустить в Postman через Collection Runner или официальным
+CLI Postman — Newman:
 
 ```bash
-newman run postman_collection/CRUD_for_yatube.postman_collection.json
+newman run postman_collection/Yatube_API.postman_collection.json
 ```
 
 ## Результаты проверки
@@ -84,5 +91,8 @@ newman run postman_collection/CRUD_for_yatube.postman_collection.json
   **0 нарушений**.
 - `python manage.py check`: ошибок нет.
 - `python manage.py makemigrations --check --dry-run`: изменений моделей нет.
-- Коллекция Postman в Newman 6.2.3: **60 из 60 запросов успешно**,
-  **88 из 88 проверок (assertions) успешно**, 0 ошибок.
+- Авторская коллекция `Yatube_API.postman_collection.json` в Newman 6.2.3:
+  **45 из 45 запросов успешно**, **80 из 80 проверок (assertions) успешно**,
+  0 ошибок. Повторный запуск без очистки БД также проходит полностью.
+- Исходная коллекция из задания в Newman 6.2.3: **60 из 60 запросов
+  успешно**, **88 из 88 проверок (assertions) успешно**, 0 ошибок.

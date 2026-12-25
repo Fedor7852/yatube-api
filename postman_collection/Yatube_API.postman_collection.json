@@ -1,0 +1,1974 @@
+{
+  "info": {
+    "_postman_id": "167a2808-ce43-4c75-808e-4a72168f1f33",
+    "name": "Yatube API — проверка ТЗ",
+    "description": "Авторская коллекция запросов для Yatube API.\n\nПеред запуском: в каталоге postman_collection выполнить bash set_up_data.sh (создаёт тестовых пользователей и группу), затем запустить Django-сервер на http://127.0.0.1:8000/.\n\nЗапускать коллекцию целиком через Collection Runner / Newman: папки идут в порядке проверки. Токены, id группы, постов и комментариев сохраняются в переменные коллекции автоматически. Последняя папка удаляет созданные тестовые объекты, поэтому коллекцию можно запускать повторно.\n\nПеременные base_url, user_username, user_password, admin_username, admin_password можно изменить под своё окружение.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Аутентификация",
+      "description": "Получение токенов DRF Authtoken и проверка отказов. Запросы этой папки не требуют токена.",
+      "item": [
+        {
+          "name": "Получить токен пользователя regular_user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const responseData = pm.response.json();",
+                  "pm.test('В ответе есть непустой строковый token', () => {",
+                  "    pm.expect(responseData).to.have.property('token');",
+                  "    pm.expect(responseData.token).to.be.a('string');",
+                  "    pm.expect(responseData.token.length).to.be.above(0);",
+                  "});",
+                  "pm.collectionVariables.set('user_token', responseData.token);",
+                  "pm.collectionVariables.set('user_username', 'regular_user');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api-token-auth/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{user_username}}\",\n    \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить токен администратора root",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const responseData = pm.response.json();",
+                  "pm.test('В ответе есть непустой строковый token', () => {",
+                  "    pm.expect(responseData).to.have.property('token');",
+                  "    pm.expect(responseData.token).to.be.a('string');",
+                  "    pm.expect(responseData.token.length).to.be.above(0);",
+                  "});",
+                  "pm.collectionVariables.set('admin_token', responseData.token);",
+                  "pm.collectionVariables.set('admin_username', 'root');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api-token-auth/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{admin_username}}\",\n    \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Неверный пароль — 400 Bad Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const responseData = pm.response.json();",
+                  "pm.test('Токен не выдан', () => {",
+                  "    pm.expect(responseData).to.not.have.property('token');",
+                  "    pm.expect(responseData).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api-token-auth/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"regular_user\",\n    \"password\": \"definitely-wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Недействительный токен — 401 Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "const responseData = pm.response.json();",
+                  "pm.test('DRF сообщает об ошибке в поле detail (текст зависит от языка)', () => {",
+                  "    pm.expect(responseData).to.have.property('detail');",
+                  "    pm.expect(responseData.detail).to.be.a('string');",
+                  "    pm.expect(responseData.detail.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token invalid-token-value",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/groups/",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "02. Группы — только чтение",
+      "description": "GET списка и одного объекта; POST, PATCH и DELETE должны возвращать 405 даже администратору.",
+      "item": [
+        {
+          "name": "Список групп",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Возвращён непустой список групп', () => {",
+                  "    pm.expect(responseData).to.be.an('array');",
+                  "    pm.expect(responseData.length).to.be.above(0);",
+                  "});",
+                  "const groupSchema = {",
+                  "    type: 'array',",
+                  "    items: {",
+                  "    type: 'object',",
+                  "    required: ['id', 'title', 'slug', 'description'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        title: {type: 'string'},",
+                  "        slug: {type: 'string'},",
+                  "        description: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "}",
+                  "};",
+                  "pm.test('Все группы соответствуют ожидаемой структуре', () => {",
+                  "    pm.response.to.have.jsonSchema(groupSchema);",
+                  "});",
+                  "pm.test('Данные первой группы сохранены для следующих запросов', () => {",
+                  "    pm.collectionVariables.set('group_id', responseData[0].id);",
+                  "    pm.collectionVariables.set('group_title', responseData[0].title);",
+                  "    pm.collectionVariables.set('group_slug', responseData[0].slug);",
+                  "    pm.collectionVariables.set('group_description', responseData[0].description);",
+                  "    pm.expect(responseData[0].id).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/groups/"
+          },
+          "response": []
+        },
+        {
+          "name": "Информация о группе по id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const groupSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'title', 'slug', 'description'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        title: {type: 'string'},",
+                  "        slug: {type: 'string'},",
+                  "        description: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Структура ответа соответствует ожидаемой', () => {",
+                  "    pm.response.to.have.jsonSchema(groupSchema);",
+                  "});",
+                  "pm.test('Возвращена именно запрошенная группа', () => {",
+                  "    pm.expect(responseData.id).to.eql(Number(pm.collectionVariables.get('group_id')));",
+                  "    pm.expect(responseData.title).to.eql(pm.collectionVariables.get('group_title'));",
+                  "    pm.expect(responseData.slug).to.eql(pm.collectionVariables.get('group_slug'));",
+                  "    pm.expect(responseData.description).to.eql(pm.collectionVariables.get('group_description'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/groups/{{group_id}}/"
+          },
+          "response": []
+        },
+        {
+          "name": "Создание группы пользователем запрещено — 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 405 Method Not Allowed', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/groups/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Непредусмотренная группа\",\n    \"slug\": \"forbidden\",\n    \"description\": \"Не должна создаться\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Изменение группы запрещено — 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 405 Method Not Allowed', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/groups/{{group_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Изменённое название\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удаление группы запрещено — 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 405 Method Not Allowed', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/groups/{{group_id}}/"
+          },
+          "response": []
+        },
+        {
+          "name": "Создание группы администратором тоже запрещено — 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 405 Method Not Allowed', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/groups/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Группа от администратора\",\n    \"slug\": \"admin-forbidden\",\n    \"description\": \"API не управляет группами\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Список групп без токена — 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/groups/",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "Token {{user_token}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "03. Посты — CRUD владельца",
+      "description": "Создание, чтение, PATCH, PUT, валидация и удаление собственного поста.",
+      "item": [
+        {
+          "name": "Создать пост без группы",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 201 Created', () => pm.response.to.have.status(201));",
+                  "const postSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'text', 'author', 'image', 'group', 'pub_date'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        author: {type: 'string'},",
+                  "        image: {type: ['string', 'null']},",
+                  "        group: {type: ['number', 'null']},",
+                  "        pub_date: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Структура нового поста соответствует ТЗ', () => {",
+                  "    pm.response.to.have.jsonSchema(postSchema);",
+                  "});",
+                  "pm.test('Новый пост содержит переданные и вычисленные поля', () => {",
+                  "    pm.expect(responseData.text).to.eql('Первый пост из коллекции Yatube API');",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "    pm.expect(responseData.group).to.be.null;",
+                  "    pm.expect(responseData.image).to.be.null;",
+                  "    pm.expect(isNaN(Date.parse(responseData.pub_date))).to.be.false;",
+                  "});",
+                  "pm.test('Автор назначен по токену, а id можно использовать далее', () => {",
+                  "    pm.expect(responseData.id).to.be.a('number');",
+                  "    pm.collectionVariables.set('post_id', responseData.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/posts/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Первый пост из коллекции Yatube API\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать пост с группой",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 201 Created', () => pm.response.to.have.status(201));",
+                  "const postSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'text', 'author', 'image', 'group', 'pub_date'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        author: {type: 'string'},",
+                  "        image: {type: ['string', 'null']},",
+                  "        group: {type: ['number', 'null']},",
+                  "        pub_date: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Структура поста с группой соответствует ТЗ', () => {",
+                  "    pm.response.to.have.jsonSchema(postSchema);",
+                  "});",
+                  "pm.test('Переданы корректные текст, группа и автор', () => {",
+                  "    pm.expect(responseData.text).to.eql('Пост с привязкой к группе');",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "    pm.expect(responseData.group).to.eql(Number(pm.collectionVariables.get('group_id')));",
+                  "    pm.collectionVariables.set('grouped_post_id', responseData.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/posts/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Пост с привязкой к группе\",\n    \"group\": {{group_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Список всех постов",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Возвращён массив постов', () => pm.expect(responseData).to.be.an('array'));",
+                  "const postSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'text', 'author', 'image', 'group', 'pub_date'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        author: {type: 'string'},",
+                  "        image: {type: ['string', 'null']},",
+                  "        group: {type: ['number', 'null']},",
+                  "        pub_date: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Каждый пост имеет ровно поля из ТЗ', () => {",
+                  "    pm.response.to.have.jsonSchema({type: 'array', items: postSchema});",
+                  "});",
+                  "pm.test('В списке есть оба только что созданных поста', () => {",
+                  "    const ids = responseData.map(post => post.id);",
+                  "    pm.expect(ids).to.include(Number(pm.collectionVariables.get('post_id')));",
+                  "    pm.expect(ids).to.include(Number(pm.collectionVariables.get('grouped_post_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/posts/"
+          },
+          "response": []
+        },
+        {
+          "name": "Получить пост по id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const postSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'text', 'author', 'image', 'group', 'pub_date'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        author: {type: 'string'},",
+                  "        image: {type: ['string', 'null']},",
+                  "        group: {type: ['number', 'null']},",
+                  "        pub_date: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Структура и содержимое поста корректны', () => {",
+                  "    pm.response.to.have.jsonSchema(postSchema);",
+                  "    pm.expect(responseData.id).to.eql(Number(pm.collectionVariables.get('post_id')));",
+                  "    pm.expect(responseData.text).to.eql('Первый пост из коллекции Yatube API');",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/"
+          },
+          "response": []
+        },
+        {
+          "name": "Частично изменить свой пост через PATCH",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const postSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'text', 'author', 'image', 'group', 'pub_date'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        author: {type: 'string'},",
+                  "        image: {type: ['string', 'null']},",
+                  "        group: {type: ['number', 'null']},",
+                  "        pub_date: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('PATCH изменил текст и группу, не затронув id и автора', () => {",
+                  "    pm.response.to.have.jsonSchema(postSchema);",
+                  "    pm.expect(responseData.id).to.eql(Number(pm.collectionVariables.get('post_id')));",
+                  "    pm.expect(responseData.text).to.eql('Текст изменён через PATCH');",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "    pm.expect(responseData.group).to.eql(Number(pm.collectionVariables.get('group_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Текст изменён через PATCH\",\n    \"group\": {{group_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Полностью заменить свой пост через PUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const postSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'text', 'author', 'image', 'group', 'pub_date'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        author: {type: 'string'},",
+                  "        image: {type: ['string', 'null']},",
+                  "        group: {type: ['number', 'null']},",
+                  "        pub_date: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('PUT заменил текст и снял привязку к группе', () => {",
+                  "    pm.response.to.have.jsonSchema(postSchema);",
+                  "    pm.expect(responseData.id).to.eql(Number(pm.collectionVariables.get('post_id')));",
+                  "    pm.expect(responseData.text).to.eql('Текст после полной замены через PUT');",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "    pm.expect(responseData.group).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Текст после полной замены через PUT\",\n    \"group\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать пост с пустым текстом — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Ошибка относится к полю text, пост не создан', () => {",
+                  "    pm.expect(responseData).to.have.property('text');",
+                  "    pm.expect(responseData.text).to.be.an('array');",
+                  "    pm.expect(responseData).to.not.have.property('id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/posts/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать пост с несуществующей группой — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Ошибка относится к полю group', () => {",
+                  "    pm.expect(responseData).to.have.property('group');",
+                  "    pm.expect(responseData.group).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/posts/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Пост с несуществующей группой\",\n    \"group\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Автор удаляет собственный пост — 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 204 No Content', () => pm.response.to.have.status(204));",
+                  "pm.test('Тело ответа пустое', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/posts/{{grouped_post_id}}/"
+          },
+          "response": []
+        },
+        {
+          "name": "Удалённый пост больше не найден — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/posts/{{grouped_post_id}}/"
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "Token {{user_token}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "04. Комментарии — CRUD владельца",
+      "description": "Комментарии вложены в пост; author и post назначаются сервером и только для чтения.",
+      "item": [
+        {
+          "name": "Создать комментарий к своему посту",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 201 Created', () => pm.response.to.have.status(201));",
+                  "const commentSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'author', 'post', 'text', 'created'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        author: {type: 'string'},",
+                  "        post: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        created: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Структура комментария соответствует ТЗ', () => {",
+                  "    pm.response.to.have.jsonSchema(commentSchema);",
+                  "});",
+                  "pm.test('Автор и пост назначены сервером, текст сохранён', () => {",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "    pm.expect(responseData.post).to.eql(Number(pm.collectionVariables.get('post_id')));",
+                  "    pm.expect(responseData.text).to.eql('Первый комментарий к посту');",
+                  "    pm.expect(isNaN(Date.parse(responseData.created))).to.be.false;",
+                  "    pm.collectionVariables.set('comment_id', responseData.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Первый комментарий к посту\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Список комментариев поста",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const commentSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'author', 'post', 'text', 'created'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        author: {type: 'string'},",
+                  "        post: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        created: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Возвращён массив комментариев ожидаемой структуры', () => {",
+                  "    pm.response.to.have.jsonSchema({type: 'array', items: commentSchema});",
+                  "});",
+                  "pm.test('В списке есть созданный комментарий и только комментарии этого поста', () => {",
+                  "    const ids = responseData.map(comment => comment.id);",
+                  "    pm.expect(ids).to.include(Number(pm.collectionVariables.get('comment_id')));",
+                  "    responseData.forEach(comment => pm.expect(comment.post).to.eql(Number(pm.collectionVariables.get('post_id'))));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/"
+          },
+          "response": []
+        },
+        {
+          "name": "Получить комментарий по id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const commentSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'author', 'post', 'text', 'created'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        author: {type: 'string'},",
+                  "        post: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        created: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Возвращён нужный комментарий нужного поста', () => {",
+                  "    pm.response.to.have.jsonSchema(commentSchema);",
+                  "    pm.expect(responseData.id).to.eql(Number(pm.collectionVariables.get('comment_id')));",
+                  "    pm.expect(responseData.post).to.eql(Number(pm.collectionVariables.get('post_id')));",
+                  "    pm.expect(responseData.text).to.eql('Первый комментарий к посту');",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{comment_id}}/"
+          },
+          "response": []
+        },
+        {
+          "name": "Частично изменить свой комментарий через PATCH",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const commentSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'author', 'post', 'text', 'created'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        author: {type: 'string'},",
+                  "        post: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        created: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Текст изменён, автор и пост остались прежними', () => {",
+                  "    pm.response.to.have.jsonSchema(commentSchema);",
+                  "    pm.expect(responseData.id).to.eql(Number(pm.collectionVariables.get('comment_id')));",
+                  "    pm.expect(responseData.text).to.eql('Комментарий изменён через PATCH');",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "    pm.expect(responseData.post).to.eql(Number(pm.collectionVariables.get('post_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{comment_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Комментарий изменён через PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Полностью заменить свой комментарий через PUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK', () => pm.response.to.have.status(200));",
+                  "const commentSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'author', 'post', 'text', 'created'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        author: {type: 'string'},",
+                  "        post: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        created: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Текст заменён, автор и пост не изменились', () => {",
+                  "    pm.response.to.have.jsonSchema(commentSchema);",
+                  "    pm.expect(responseData.id).to.eql(Number(pm.collectionVariables.get('comment_id')));",
+                  "    pm.expect(responseData.text).to.eql('Комментарий после PUT');",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "    pm.expect(responseData.post).to.eql(Number(pm.collectionVariables.get('post_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{comment_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Комментарий после PUT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать комментарий с пустым текстом — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Ошибка только по text; author и post не принимаются из запроса', () => {",
+                  "    pm.expect(responseData).to.have.property('text');",
+                  "    pm.expect(responseData).to.not.have.property('author');",
+                  "    pm.expect(responseData).to.not.have.property('post');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Изменить комментарий на пустой текст — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Ошибка относится к полю text', () => {",
+                  "    pm.expect(responseData).to.have.property('text');",
+                  "    pm.expect(responseData.text).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{comment_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "Token {{user_token}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "05. Аутентификация и права доступа",
+      "description": "Запросы без токена отклоняются; чужой контент нельзя изменить или удалить даже администратору; author из запроса игнорируется.",
+      "item": [
+        {
+          "name": "Неавторизованный GET списка постов — 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/posts/",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Неавторизованное создание поста — 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/posts/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Этот пост не должен создаться\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор создаёт пост с чужим author — author игнорируется",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 201 Created', () => pm.response.to.have.status(201));",
+                  "const postSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'text', 'author', 'image', 'group', 'pub_date'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        author: {type: 'string'},",
+                  "        image: {type: ['string', 'null']},",
+                  "        group: {type: ['number', 'null']},",
+                  "        pub_date: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Автором назначен владелец токена, а не переданное поле author', () => {",
+                  "    pm.response.to.have.jsonSchema(postSchema);",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('admin_username'));",
+                  "    pm.expect(responseData.author).to.not.eql(pm.collectionVariables.get('user_username'));",
+                  "    pm.collectionVariables.set('admin_post_id', responseData.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/posts/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"author\": \"{{user_username}}\",\n    \"text\": \"Пост администратора с попыткой подмены автора\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор не может изменить чужой пост через PATCH — 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Попытка администратора изменить чужой пост\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор не может заменить чужой пост через PUT — 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Ещё одна попытка изменить чужой пост\",\n    \"group\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор не может удалить чужой пост — 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Чужой пост не изменился и по-прежнему доступен для чтения",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 200 OK: администратору чтение разрешено', () => pm.response.to.have.status(200));",
+                  "pm.test('Текст и автор защищены от изменений администратором', () => {",
+                  "    pm.expect(responseData.text).to.eql('Текст после полной замены через PUT');",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('user_username'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор не может изменить чужой комментарий через PATCH — 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{comment_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Попытка администратора изменить чужой комментарий\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор не может заменить чужой комментарий через PUT — 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{comment_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"text\": \"Ещё одна попытка изменить чужой комментарий\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор не может удалить чужой комментарий — 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{comment_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор создаёт комментарий с чужим author — author игнорируется",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseData = pm.response.json();",
+                  "pm.test('Статус 201 Created', () => pm.response.to.have.status(201));",
+                  "const commentSchema = {",
+                  "    type: 'object',",
+                  "    required: ['id', 'author', 'post', 'text', 'created'],",
+                  "    properties: {",
+                  "        id: {type: 'number'},",
+                  "        author: {type: 'string'},",
+                  "        post: {type: 'number'},",
+                  "        text: {type: 'string'},",
+                  "        created: {type: 'string'}",
+                  "    },",
+                  "    additionalProperties: false",
+                  "};",
+                  "pm.test('Автором комментария назначен владелец токена', () => {",
+                  "    pm.response.to.have.jsonSchema(commentSchema);",
+                  "    pm.expect(responseData.author).to.eql(pm.collectionVariables.get('admin_username'));",
+                  "    pm.expect(responseData.author).to.not.eql(pm.collectionVariables.get('user_username'));",
+                  "    pm.expect(responseData.post).to.eql(Number(pm.collectionVariables.get('post_id')));",
+                  "    pm.collectionVariables.set('admin_comment_id', responseData.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"author\": \"{{user_username}}\",\n    \"post\": 999999,\n    \"text\": \"Комментарий администратора для проверки прав\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "Token {{user_token}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "06. Очистка тестовых данных",
+      "description": "Удаление созданных коллекцией объектов. После очистки в БД остаются только исходные пользователи и группа.",
+      "item": [
+        {
+          "name": "Владелец удаляет свой комментарий — 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{comment_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{user_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалённый комментарий не найден — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{comment_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{user_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор удаляет собственный комментарий — 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/comments/{{admin_comment_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Администратор удаляет собственный пост — 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/posts/{{admin_post_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{admin_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Владелец удаляет основной пост — 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{user_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Основной пост удалён — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/posts/{{post_id}}/",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "Token {{user_token}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "Token {{user_token}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "user_username",
+      "value": "regular_user",
+      "type": "string"
+    },
+    {
+      "key": "user_password",
+      "value": "iWannaBeAdmin",
+      "type": "string"
+    },
+    {
+      "key": "admin_username",
+      "value": "root",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "5eCretPaSsw0rD",
+      "type": "string"
+    },
+    {
+      "key": "user_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "group_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "group_title",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "group_slug",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "group_description",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "post_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grouped_post_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_post_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "comment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_comment_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
